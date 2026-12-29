@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>টিয়া পাখি — আর্নিং মিনি অ্যাপ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --primary: #3b9d0c;
+      --primary-dark: #15532c;
+      --primary-light: #e8f7ed;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+      font-variant-numeric: normal;
+      background-color: #eef2f1;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #f5f8f7;
+      position: relative;
+      padding-bottom: 92px;
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.06);
+    }
+    .hero-gradient {
+      background: linear-gradient(135deg, #43aa0d 0%, #2b8316 48%, #104d2c 100%);
+    }
+    .btn-green {
+      background: linear-gradient(180deg, #4aad0d 0%, #389309 100%);
+      box-shadow: 0 6px 16px rgba(59, 157, 12, 0.25);
+    }
+    .btn-green:active {
+      transform: scale(0.98);
+    }
+    .btn-dark-green {
+      background: rgba(15, 62, 35, 0.88);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .soft-card {
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.045);
+      border: 1px solid rgba(226, 232, 240, 0.6);
+    }
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-top: 1px solid #eef2f6;
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.06);
+      z-index: 40;
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+    .fab-work {
+      width: 58px;
+      height: 58px;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #52bc11, #328a06);
+      border: 5px solid #ffffff;
+      box-shadow: 0 8px 20px rgba(59, 157, 12, 0.42);
+      transform: translateY(-22px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      transition: transform 0.15s ease;
+    }
+    .fab-work:active {
+      transform: translateY(-19px) scale(0.95);
+    }
+    .ad-card-blue {
+      background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+      border-bottom: 3px solid #2563eb;
+    }
+    .ad-card-orange {
+      background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%);
+      border-bottom: 3px solid #ea580c;
+    }
+    .ad-card-purple {
+      background: linear-gradient(180deg, #f5f3ff 0%, #ede9fe 100%);
+      border-bottom: 3px solid #7c3aed;
+    }
+    .ad-card-pink {
+      background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
+      border-bottom: 3px solid #e11d48;
+    }
+    .ad-card-green {
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+      border-bottom: 3px solid #16a34a;
+    }
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+    .sheet-panel {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-radius: 28px 28px 0 0;
+      padding: 20px 20px 28px;
+      max-height: 88vh;
+      overflow-y: auto;
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .toast-box {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 99;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      max-width: 92vw;
+    }
+    .toast-box.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .tab-pane {
+      display: none;
+      animation: tabFade 0.18s ease;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+    @keyframes tabFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Rotating real-time running border for Ad Cards */
+    @keyframes spinBorder {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .ad-border-wrap {
+      position: relative;
+      border-radius: 24px;
+      padding: 2.5px;
+      overflow: hidden;
+      z-index: 1;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+    }
+    .ad-border-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -60%;
+      z-index: -1;
+      animation: spinBorder 3.2s linear infinite;
+    }
+    .ad-wrap-blue::before {
+      background: conic-gradient(from 0deg, transparent 0deg, transparent 210deg, #60a5fa 260deg, #2563eb 320deg, #93c5fd 360deg);
+    }
+    .ad-wrap-orange::before {
+      background: conic-gradient(from 0deg, transparent 0deg, transparent 210deg, #fb923c 260deg, #ea580c 320deg, #fdba74 360deg);
+    }
+    .ad-wrap-purple::before {
+      background: conic-gradient(from 0deg, transparent 0deg, transparent 210deg, #a78bfa 260deg, #7c3aed 320deg, #c4b5fd 360deg);
+    }
+    .ad-wrap-pink::before {
+      background: conic-gradient(from 0deg, transparent 0deg, transparent 210deg, #fb7185 260deg, #e11d48 320deg, #fda4af 360deg);
+    }
+    .ad-wrap-green::before {
+      background: conic-gradient(from 0deg, transparent 0deg, transparent 210deg, #4ade80 260deg, #16a34a 320deg, #86efac 360deg);
+    }
+    .ad-card-inner {
+      border-radius: 21.5px;
+      height: 100%;
+      position: relative;
+      z-index: 2;
+    }
+    .ad-bg-blue { background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); }
+    .ad-bg-orange { background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 100%); }
+    .ad-bg-purple { background: linear-gradient(180deg, #f5f3ff 0%, #ede9fe 100%); }
+    .ad-bg-pink { background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%); }
+    .ad-bg-green { background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Strict Telegram-Only Access Gate -->
+    <div id="telegramGate" class="hidden fixed inset-0 z-[100] bg-gradient-to-b from-[#f0fdf4] via-white to-[#f4f7f6] flex items-center justify-center p-5">
+      <div class="w-full max-w-[380px] bg-white rounded-[28px] p-7 text-center shadow-[0_20px_50px_rgba(15,23,42,0.08)] border border-emerald-100">
+        <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-tr from-[#3b9d0c] to-sky-500 text-white flex items-center justify-center mb-4 shadow-lg">
+          <i data-lucide="shield-x" class="w-10 h-10"></i>
+        </div>
+        <h1 class="text-[22px] font-extrabold text-slate-900 mb-2">প্রবেশাধিকার সংরক্ষিত</h1>
+        <p class="text-[14px] text-slate-600 leading-relaxed mb-5">
+          এই অ্যাপ্লিকেশনটি শুধুমাত্র <span class="font-bold text-slate-900">Telegram Bot</span>-এর ভেতর থেকে ব্যবহার করা যাবে। সরাসরি ব্রাউজার বা থার্ড-পার্টি লিংক থেকে প্রবেশ করা নিষিদ্ধ।
+        </p>
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-100 p-3.5 text-[12.5px] text-emerald-800 font-semibold mb-5 flex items-center gap-2 text-left">
+          <i data-lucide="info" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+          <span>অনুগ্রহ করে আমাদের অফিসিয়াল টেলিগ্রাম বট থেকে মিনি অ্যাপটি চালু করুন।</span>
+        </div>
+        <a id="gateTelegramLink" href="https://t.me/MarufHossain1" target="_blank" rel="noopener" class="btn-green w-full py-3.5 rounded-full text-white font-bold text-[15px] flex items-center justify-center gap-2">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Telegram এ যোগাযোগ করুন</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast-box">
+      <div id="toastInner" class="px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold text-white bg-slate-900 flex items-center gap-2"></div>
+    </div>
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="relative shrink-0">
+            <img id="headerAvatar" src="" alt="avatar" class="w-11 h-11 rounded-full object-cover border-2 border-[#4aad0d] bg-emerald-50">
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="headerUsername" class="font-bold text-[15px] text-slate-900 truncate">@User</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shrink-0 ring-2 ring-emerald-100"></span>
+            </div>
+            <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#e8f7ed] text-[12px] font-bold text-[#1d7a14] mt-0.5">
+              <span id="headerBdt">৳ 0.00</span>
+              <span id="headerUsd" class="font-medium text-slate-500">($0.0000)</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openSheet('noticeSheet')" title="ডেভেলপার নোটিশ" class="w-10 h-10 rounded-full bg-[#eef8f0] text-[#2c8c12] flex items-center justify-center active:scale-95 transition">
+            <i data-lucide="code-2" class="w-5 h-5"></i>
+          </button>
+          <button type="button" onclick="openSheet('notifSheet')" title="নোটিফিকেশন" class="relative w-10 h-10 rounded-full bg-slate-50 border border-slate-100 text-slate-700 flex items-center justify-center active:scale-95 transition">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span id="notifDot" class="absolute top-2 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Maintenance Banner (Hidden unless active) -->
+    <div id="maintenanceView" class="hidden p-6 text-center mt-10">
+      <div class="soft-card p-6">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4">
+          <i data-lucide="wrench" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-xl font-bold text-slate-900 mb-2">অ্যাপটি মেইনটেনেন্সে আছে</h2>
+        <p class="text-sm text-slate-500">সার্ভার আপডেটের কাজ চলছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।</p>
+      </div>
+    </div>
+
+    <!-- Banned Banner (Hidden unless banned) -->
+    <div id="bannedView" class="hidden p-6 text-center mt-10">
+      <div class="soft-card p-6 border-rose-200">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+          <i data-lucide="shield-alert" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-xl font-bold text-rose-600 mb-2">অ্যাকাউন্ট সাসপেন্ড করা হয়েছে</h2>
+        <p class="text-sm text-slate-500 mb-4">নিয়ম লঙ্ঘনের কারণে আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে। সহায়তার জন্য এডমিনের সাথে যোগাযোগ করুন।</p>
+        <button type="button" onclick="openSheet('noticeSheet')" class="btn-green text-white px-6 py-2.5 rounded-full text-sm font-bold">সাপোর্টে যোগাযোগ করুন</button>
+      </div>
+    </div>
+
+    <!-- Main Content Tabs -->
+    <main id="mainContent" class="px-4 pt-4 space-y-4">
+
+      <!-- ============ TAB 1: HOME ============ -->
+      <section id="tab-home" class="tab-pane active space-y-4">
+        <!-- Hero Balance Card -->
+        <div class="hero-gradient rounded-[26px] p-5 text-white shadow-[0_14px_30px_rgba(29,122,20,0.28)] relative overflow-hidden">
+          <div class="absolute -right-8 -top-10 w-36 h-36 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-[14px] font-semibold text-white/90">আপনার মোট আয়</p>
+              <div id="homeBalance" class="text-[40px] leading-tight font-extrabold tracking-tight mt-1">৳ 0.00</div>
+              <div class="inline-flex items-center px-3 py-1 rounded-full bg-black/20 text-[13px] font-semibold text-white/95 mt-1.5">
+                USD (<span id="homeUsd">$0.0000</span>)
+              </div>
+            </div>
+            <!-- Tiya Pakhi Parrot SVG Illustration -->
+            <div class="shrink-0 mt-1 pr-1">
+              <svg viewBox="0 0 110 120" class="w-[74px] h-[80px] drop-shadow-lg" xmlns="http://www.w3.org/2000/svg">
+                <!-- Tail -->
+                <path d="M58 84 L96 112 L78 86 Z" fill="#16a34a"/>
+                <path d="M54 80 L88 116 L66 88 Z" fill="#0ea5e9" opacity="0.65"/>
+                <!-- Branch Feet -->
+                <path d="M40 96 L38 106 M44 96 L46 105 M58 95 L57 104 M62 94 L65 103" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+                <!-- Body -->
+                <ellipse cx="48" cy="64" rx="26" ry="34" transform="rotate(-14 48 64)" fill="#84cc16"/>
+                <!-- Wing -->
+                <path d="M42 48 C66 44 76 68 62 90 C50 86 40 68 42 48 Z" fill="#4d9d0c"/>
+                <path d="M52 58 C68 60 72 78 65 92 C58 86 52 72 52 58 Z" fill="#22c55e" opacity="0.7"/>
+                <!-- Belly glow -->
+                <ellipse cx="38" cy="70" rx="12" ry="19" transform="rotate(-14 38 70)" fill="#bef264" opacity="0.5"/>
+                <!-- Head -->
+                <circle cx="38" cy="30" r="18" fill="#84cc16"/>
+                <!-- Red ring / collar -->
+                <path d="M27 42 Q40 50 53 38" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+                <!-- Cheek & crest -->
+                <path d="M36 12 Q45 4 50 14" fill="#ef4444"/>
+                <!-- Beak -->
+                <path d="M22 28 C10 30 9 43 20 45 C19 39 21 35 26 34 Z" fill="#ef4444"/>
+                <path d="M22 34 C15 36 14 42 20 43" fill="#b91c1c"/>
+                <!-- Eye -->
+                <circle cx="32" cy="27" r="4.2" fill="#0f172a"/>
+                <circle cx="30.8" cy="25.8" r="1.4" fill="#ffffff"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mt-5">
+            <button type="button" onclick="switchTab('tasks')" class="bg-white text-slate-900 font-bold text-[15px] py-3 rounded-[14px] flex items-center justify-center gap-2 shadow-sm active:scale-95 transition">
+              <i data-lucide="zap" class="w-4 h-4 text-amber-500 fill-amber-400"></i>
+              <span>কাজ করুন</span>
+            </button>
+            <button type="button" onclick="switchTab('wallet')" class="btn-dark-green text-white font-bold text-[15px] py-3 rounded-[14px] flex items-center justify-center gap-2 active:scale-95 transition">
+              <i data-lucide="banknote" class="w-4 h-4 text-emerald-300"></i>
+              <span>টাকা তুলুন</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Two Stats Cards -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <div class="soft-card p-4">
+            <div class="w-11 h-11 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
+              <i data-lucide="user-plus" class="w-5 h-5"></i>
+            </div>
+            <p class="text-[13px] font-medium text-slate-500">মোট রেফার</p>
+            <p id="homeReferCount" class="text-[28px] font-extrabold text-slate-900 leading-tight mt-0.5">0</p>
+          </div>
+          <div class="soft-card p-4">
+            <div class="w-11 h-11 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+              <i data-lucide="trending-up" class="w-5 h-5"></i>
+            </div>
+            <p class="text-[13px] font-medium text-slate-500">আজকের অ্যাড ভিউ</p>
+            <p id="homeTodayAds" class="text-[28px] font-extrabold text-slate-900 leading-tight mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- Referral Banner Card -->
+        <button type="button" onclick="openReferSheet()" class="soft-card w-full p-4 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-[#eaf8ed] text-[#1c8a17] flex items-center justify-center shrink-0">
+              <i data-lucide="users" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="text-[16px] font-bold text-slate-900 leading-snug">বন্ধুদের রেফার করুন</h3>
+              <p class="text-[13.5px] text-slate-500 mt-0.5">প্রতি রেফারে <span id="homeReferBonusText" class="font-bold text-[#259110]">৳20</span> বোনাস</p>
+            </div>
+          </div>
+          <div class="w-9 h-9 rounded-full bg-[#eef8f0] text-[#259110] flex items-center justify-center shrink-0">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </div>
+        </button>
+
+        <!-- Referral Target Rewards -->
+        <div class="soft-card p-4">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="w-6 h-6 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center">
+              <i data-lucide="target" class="w-4 h-4"></i>
+            </span>
+            <h3 class="text-[17px] font-extrabold text-slate-900">রেফার টার্গেট রিওয়ার্ড</h3>
+          </div>
+          <p class="text-[12.5px] text-slate-500 mb-3.5">টার্গেট পূরণ করলেই সাথে সাথে ব্যালেন্সে বোনাস ক্লেইম করুন</p>
+          <div id="referTargetsContainer" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: ADS ============ -->
+      <section id="tab-ads" class="tab-pane space-y-4">
+        <div>
+          <h1 class="text-[24px] font-extrabold text-slate-900 leading-tight">অ্যাড নেটওয়ার্ক</h1>
+          <p class="text-[13.5px] text-slate-500 mt-1">প্রিমিয়াম অ্যাড দেখে প্রতিদিন আনলিমিটেড আয় করুন। ১০০% গ্যারান্টেড পেমেন্ট!</p>
+        </div>
+
+        <!-- Daily Target Card -->
+        <div class="soft-card p-4 flex items-center justify-between">
+          <div>
+            <p class="text-[13.5px] font-semibold text-slate-500">আজকের টার্গেট সম্পন্ন</p>
+            <p class="text-[30px] font-extrabold text-slate-900 leading-tight mt-0.5">
+              <span id="adsCompletedTotal">0</span>/<span id="adsDailyTargetText">100</span>
+            </p>
+          </div>
+          <div class="w-12 h-12 rounded-full bg-[#e9f8ee] text-[#1fa036] flex items-center justify-center">
+            <i data-lucide="trophy" class="w-6 h-6"></i>
+          </div>
+        </div>
+
+        <!-- Ad Network Grid -->
+        <div id="adNetworksGrid" class="grid grid-cols-2 gap-3.5"></div>
+      </section>
+
+      <!-- ============ TAB 3: TASKS ============ -->
+      <section id="tab-tasks" class="tab-pane space-y-4">
+        <div class="hero-gradient rounded-[24px] p-5 text-white shadow-[0_12px_26px_rgba(29,122,20,0.22)]">
+          <div class="flex items-center gap-2 mb-1.5">
+            <i data-lucide="zap" class="w-6 h-6 text-amber-300 fill-amber-300"></i>
+            <h1 class="text-[22px] font-extrabold">মাইক্রো টাস্ক</h1>
+          </div>
+          <p class="text-[13.5px] text-white/90 leading-relaxed">সহজ সোশ্যাল মিডিয়া কাজগুলো সম্পন্ন করে স্ক্রিনশট বা প্রমাণ জমা দিন এবং জিতে নিন আকর্ষণীয় রিওয়ার্ড।</p>
+        </div>
+
+        <div>
+          <h2 class="text-[18px] font-extrabold text-slate-900 mb-3">উপলব্ধ কাজের তালিকা</h2>
+          <div id="tasksListContainer" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 4: WALLET ============ -->
+      <section id="tab-wallet" class="tab-pane space-y-4">
+        <!-- Top Info Cards -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <div class="soft-card p-4 text-center">
+            <div class="w-11 h-11 mx-auto rounded-full bg-[#ebf8ef] text-[#1d7f36] flex items-center justify-center mb-2">
+              <i data-lucide="banknote" class="w-5 h-5"></i>
+            </div>
+            <p class="text-[13px] font-medium text-slate-500">মিনিমাম উইথড্র</p>
+            <p id="walletMinWithdraw" class="text-[22px] font-extrabold text-[#3b9d0c] mt-0.5">৳ 300</p>
+          </div>
+          <div class="soft-card p-4 text-center">
+            <div class="w-11 h-11 mx-auto rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mb-2">
+              <i data-lucide="user" class="w-5 h-5"></i>
+            </div>
+            <p class="text-[13px] font-medium text-slate-500">প্রতি রেফারে</p>
+            <p id="walletReferBonus" class="text-[22px] font-extrabold text-blue-600 mt-0.5">৳ 20.00</p>
+          </div>
+        </div>
+
+        <!-- Withdraw Refer Condition -->
+        <div class="rounded-[20px] p-4 bg-[#f3fcf5] border border-[#d6f3dc]">
+          <div class="flex items-center justify-between text-[14px] font-bold mb-2.5">
+            <div class="flex items-center gap-2 text-slate-800">
+              <i data-lucide="users" class="w-4 h-4 text-[#2c8c12]"></i>
+              <span>উইথড্র শর্ত (<span id="walletMinReferLabel">10</span>টি রেফার)</span>
+            </div>
+            <span class="text-[#2c8c12]"><span id="walletUserRefer">0</span> / <span id="walletMinReferTarget">10</span> রেফার</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-200/80 overflow-hidden">
+            <div id="walletReferProgress" class="h-full bg-[#3b9d0c] rounded-full transition-all" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[13px] mt-2">
+            <span id="walletReferRemainText" class="text-slate-600">আর 10টি রেফার প্রয়োজন</span>
+            <button type="button" onclick="openReferSheet()" class="font-bold text-[#2c8c12]">রেফার করুন →</button>
+          </div>
+        </div>
+
+        <!-- Payment Form Card -->
+        <div class="soft-card p-4 space-y-4">
+          <div>
+            <h3 class="text-[16px] font-extrabold text-slate-900 mb-3">পেমেন্ট মেথড নির্বাচন করুন</h3>
+            <div id="paymentMethodsRow" class="grid grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <div>
+            <label class="block text-[14px] font-bold text-slate-700 mb-2.5">উত্তোলনের পরিমাণ</label>
+            <div id="withdrawAmountsGrid" class="grid grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <div>
+            <label id="withdrawAccountLabel" for="withdrawAccountInput" class="block text-[14px] font-bold text-slate-700 mb-2">অ্যাকাউন্ট নাম্বার (Personal)</label>
+            <input id="withdrawAccountInput" type="text" placeholder="01XXXXXXXXX" class="w-full px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50/40 text-[15px] font-medium text-slate-800 focus:outline-none focus:border-[#3b9d0c] focus:bg-white transition">
+          </div>
+
+          <div class="rounded-2xl bg-[#f5f9f6] border border-[#e3efe5] p-3.5 space-y-2 text-[14.5px]">
+            <div class="flex items-center justify-between text-slate-600">
+              <span>চার্জ (<span id="withdrawChargePctLabel">10</span>%):</span>
+              <span id="withdrawChargeAmt" class="font-bold text-slate-800">- ৳ 30.00</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[#2a8c10]">আপনি পাবেন:</span>
+              <span id="withdrawNetAmt" class="font-extrabold text-[#2a8c10] text-[16px]">৳ 270.00</span>
+            </div>
+          </div>
+
+          <button type="button" onclick="submitWithdrawRequest()" class="btn-green w-full py-3.5 rounded-full text-white font-bold text-[15.5px] active:scale-[0.98] transition">
+            উইথড্র রিকোয়েস্ট পাঠান
+          </button>
+        </div>
+
+        <!-- Withdraw History -->
+        <div>
+          <h3 class="text-[18px] font-extrabold text-slate-900 mb-2.5">উইথড্র হিস্টোরি</h3>
+          <div id="withdrawHistoryContainer" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 5: PROFILE ============ -->
+      <section id="tab-profile" class="tab-pane space-y-4">
+        <div class="soft-card p-5 text-center relative overflow-hidden">
+          <div class="w-20 h-20 mx-auto rounded-full p-1 bg-gradient-to-tr from-[#4aad0d] to-emerald-400">
+            <img id="profileAvatar" src="" alt="avatar" class="w-full h-full rounded-full object-cover bg-white">
+          </div>
+          <h2 id="profileName" class="text-[20px] font-extrabold text-slate-900 mt-3">User</h2>
+          <p id="profileUsername" class="text-[14px] font-semibold text-[#2a8c10]">@User</p>
+          <p class="text-[12px] text-slate-400 mt-0.5">আইডি: <span id="profileId">000000</span></p>
+
+          <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100">
+            <div>
+              <p class="text-[12px] text-slate-500">মোট আয়</p>
+              <p id="profTotalEarned" class="text-[15px] font-extrabold text-slate-900">৳ 0.00</p>
+            </div>
+            <div>
+              <p class="text-[12px] text-slate-500">উত্তোলন</p>
+              <p id="profTotalWithdrawn" class="text-[15px] font-extrabold text-[#2a8c10]">৳ 0.00</p>
+            </div>
+            <div>
+              <p class="text-[12px] text-slate-500">রেফার</p>
+              <p id="profTotalRefer" class="text-[15px] font-extrabold text-blue-600">0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Referral Link Quick Box -->
+        <div class="soft-card p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[15px] font-bold text-slate-900">আপনার রেফার লিংক</h3>
+            <span class="text-[12px] font-bold text-[#2a8c10] bg-[#e8f7ed] px-2.5 py-0.5 rounded-full">বোনাস ৳<span id="profReferBonus">20</span></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="profileReferLink" type="text" readonly class="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[12.5px] font-medium text-slate-600 truncate">
+            <button type="button" onclick="copyText(document.getElementById('profileReferLink').value, 'রেফার লিংক কপি হয়েছে!')" class="btn-green text-white px-4 py-2.5 rounded-xl text-[13px] font-bold shrink-0">কপি</button>
+          </div>
+        </div>
+
+        <!-- Menu Options -->
+        <div class="soft-card divide-y divide-slate-100 overflow-hidden">
+          <button type="button" onclick="openSheet('rulesSheet')" class="w-full p-4 flex items-center justify-between text-left active:bg-slate-50">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+              <span class="font-bold text-[15px] text-slate-800">নিয়ম ও শর্তাবলী</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+          </button>
+          <button type="button" onclick="openSheet('notifSheet')" class="w-full p-4 flex items-center justify-between text-left active:bg-slate-50">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="bell" class="w-5 h-5"></i></div>
+              <span class="font-bold text-[15px] text-slate-800">নোটিফিকেশন ও আপডেট</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+          </button>
+          <button type="button" onclick="openSheet('noticeSheet')" class="w-full p-4 flex items-center justify-between text-left active:bg-slate-50">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="headphones" class="w-5 h-5"></i></div>
+              <span class="font-bold text-[15px] text-slate-800">ডেভেলপার সাপোর্ট</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+          </button>
+          <button type="button" onclick="switchTab('wallet')" class="w-full p-4 flex items-center justify-between text-left active:bg-slate-50">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><i data-lucide="history" class="w-5 h-5"></i></div>
+              <span class="font-bold text-[15px] text-slate-800">উইথড্র হিস্টোরি</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400"></i>
+          </button>
+        </div>
+
+        <p class="text-center text-[12px] text-slate-400 pt-2">
+          <span id="footerAppName">টিয়া পাখি</span> মিনি অ্যাপ • সংযোগ: <span id="connStatusText" class="text-emerald-600 font-semibold">সিঙ্ক হচ্ছে...</span>
+        </p>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="nav-bar">
+      <div class="grid grid-cols-5 items-end text-center">
+        <button type="button" data-tab="home" onclick="switchTab('home')" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-[#3b9d0c]">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span class="text-[11.5px] font-bold">হোম</span>
+        </button>
+        <button type="button" data-tab="ads" onclick="switchTab('ads')" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500">
+          <i data-lucide="square-play" class="w-5 h-5"></i>
+          <span class="text-[11.5px] font-semibold">অ্যাড</span>
+        </button>
+        <div class="flex flex-col items-center justify-end relative">
+          <button type="button" data-tab="tasks" onclick="switchTab('tasks')" class="fab-work" aria-label="কাজ">
+            <i data-lucide="chevrons-up" class="w-7 h-7"></i>
+          </button>
+          <span id="fabLabel" class="text-[11.5px] font-bold text-slate-500 -mt-4">কাজ</span>
+        </div>
+        <button type="button" data-tab="wallet" onclick="switchTab('wallet')" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+          <span class="text-[11.5px] font-semibold">ওয়ালেট</span>
+        </button>
+        <button type="button" data-tab="profile" onclick="switchTab('profile')" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500">
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span class="text-[11.5px] font-semibold">প্রোফাইল</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ============ BOTTOM SHEET: RULES (Screenshot 6) ============ -->
+  <div id="rulesSheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('rulesSheet')">
+    <div class="sheet-panel">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-[20px] font-extrabold text-slate-900">নিয়ম ও শর্তাবলী</h2>
+        <button type="button" onclick="closeSheet('rulesSheet')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="rulesListContainer" class="divide-y divide-slate-100"></div>
+    </div>
+  </div>
+
+  <!-- ============ BOTTOM SHEET: DEVELOPER NOTICE (Screenshot 7) ============ -->
+  <div id="noticeSheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('noticeSheet')">
+    <div class="sheet-panel">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-[#e9f8ee] text-[#279914] flex items-center justify-center">
+            <i data-lucide="megaphone" class="w-5 h-5"></i>
+          </div>
+          <h2 class="text-[19px] font-extrabold text-slate-900">গুরুত্বপূর্ণ নোটিশ</h2>
+        </div>
+        <button type="button" onclick="closeSheet('noticeSheet')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-[#f1fbf3] border border-[#d6f2dc] p-4 mb-4">
+        <div class="flex items-start gap-2 mb-1.5">
+          <i data-lucide="rocket" class="w-5 h-5 text-[#1c7c12] shrink-0 mt-0.5"></i>
+          <h3 id="noticeTitleEl" class="text-[16px] font-extrabold text-[#15690f] leading-snug">এমন প্রফেশনাল টেলিগ্রাম মিনি অ্যাপ ও ওয়েবসাইট বানাতে চান?</h3>
+        </div>
+        <p id="noticeBodyEl" class="text-[13.5px] text-slate-700 leading-relaxed"></p>
+      </div>
+
+      <div class="space-y-2.5 mb-4">
+        <div class="rounded-2xl border border-slate-200 p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full bg-sky-500 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11.5px] font-semibold text-slate-500">Telegram</p>
+              <p id="noticeDevHandle" class="text-[14px] font-extrabold text-slate-900 truncate"></p>
+            </div>
+          </div>
+          <button type="button" onclick="copyText(state.settings.devLink || state.settings.devUsername || '', 'টেলিগ্রাম লিংক কপি হয়েছে!')" class="px-3 py-1.5 rounded-full border border-slate-200 text-[12px] font-bold text-slate-700 bg-white shrink-0">কপি</button>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="message-circle" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11.5px] font-semibold text-slate-500">WhatsApp</p>
+              <p id="noticeDevWhatsapp" class="text-[14px] font-extrabold text-slate-900 truncate"></p>
+            </div>
+          </div>
+          <a id="noticeWhatsappLink" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-[12px] font-bold text-emerald-700 shrink-0">মেসেজ</a>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="mail" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11.5px] font-semibold text-slate-500">Email</p>
+              <p id="noticeDevEmail" class="text-[13.5px] font-extrabold text-slate-900 truncate"></p>
+            </div>
+          </div>
+          <button type="button" onclick="copyText(state.settings.devEmail || '', 'ইমেইল কপি হয়েছে!')" class="px-3 py-1.5 rounded-full border border-slate-200 text-[12px] font-bold text-slate-700 bg-white shrink-0">কপি</button>
+        </div>
+      </div>
+
+      <a id="noticeDevCta" href="https://t.me/MarufHossain1" target="_blank" rel="noopener" class="btn-green w-full py-3.5 rounded-full text-white font-bold text-[15px] flex items-center justify-center gap-2">
+        <i data-lucide="send" class="w-4 h-4"></i>
+        <span>ডেভেলপারের সাথে যোগাযোগ করুন</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ============ BOTTOM SHEET: NOTIFICATIONS ============ -->
+  <div id="notifSheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('notifSheet')">
+    <div class="sheet-panel">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-[19px] font-extrabold text-slate-900">নোটিফিকেশন ও নিয়ম</h2>
+        <button type="button" onclick="closeSheet('notifSheet')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="notifListContainer" class="space-y-2.5 mb-4"></div>
+      <button type="button" onclick="closeSheet('notifSheet'); openSheet('rulesSheet')" class="w-full py-3 rounded-2xl bg-[#eef8f0] text-[#228510] font-bold text-[14px] flex items-center justify-center gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4"></i>
+        <span>সম্পূর্ণ নিয়ম ও শর্তাবলী দেখুন</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ BOTTOM SHEET: REFER ============ -->
+  <div id="referSheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('referSheet')">
+    <div class="sheet-panel text-center">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-[19px] font-extrabold text-slate-900">বন্ধুদের রেফার করুন</h2>
+        <button type="button" onclick="closeSheet('referSheet')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="w-16 h-16 mx-auto rounded-full bg-[#e9f8ee] text-[#229616] flex items-center justify-center mb-3">
+        <i data-lucide="gift" class="w-8 h-8"></i>
+      </div>
+      <p class="text-[15px] font-bold text-slate-800">প্রতিটি সফল রেফারে পাবেন <span id="referSheetBonus" class="text-[#259110]">৳20</span> বোনাস!</p>
+      <p class="text-[13px] text-slate-500 mt-1 mb-4">নিচের লিংকটি বন্ধুদের সাথে শেয়ার করুন</p>
+      <input id="referSheetLink" type="text" readonly class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-[13px] font-semibold text-slate-700 text-center mb-3">
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="copyText(document.getElementById('referSheetLink').value, 'রেফার লিংক কপি হয়েছে!')" class="btn-green text-white py-3 rounded-full font-bold text-[14px]">লিংক কপি করুন</button>
+        <button type="button" onclick="shareReferLink()" class="bg-blue-600 text-white py-3 rounded-full font-bold text-[14px] flex items-center justify-center gap-1.5">
+          <i data-lucide="share-2" class="w-4 h-4"></i>
+          <span>শেয়ার করুন</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ BOTTOM SHEET: TASK SUBMISSION ============ -->
+  <div id="taskSheet" class="sheet-backdrop" onclick="if(event.target===this) closeSheet('taskSheet')">
+    <div class="sheet-panel">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="taskSheetTitle" class="text-[18px] font-extrabold text-slate-900 pr-2">মাইক্রো টাস্ক</h2>
+        <button type="button" onclick="closeSheet('taskSheet')" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e8f7ed] text-[#228510] text-[14px] font-extrabold mb-3">
+        <span>পুরস্কার: +৳</span><span id="taskSheetReward">5.00</span>
+      </div>
+      <p id="taskSheetDesc" class="text-[14px] text-slate-600 leading-relaxed mb-4"></p>
+      <a id="taskSheetLink" href="#" target="_blank" rel="noopener" class="w-full py-3 rounded-2xl bg-blue-50 border border-blue-200 text-blue-700 font-bold text-[14px] flex items-center justify-center gap-2 mb-4">
+        <i data-lucide="external-link" class="w-4 h-4"></i>
+        <span>কাজটি সম্পন্ন করতে লিংকে যান</span>
+      </a>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[13px] font-bold text-slate-700 mb-1.5">প্রমাণ (ইউজারনেম / স্ক্রিনশট লিংক)</label>
+          <input id="taskProofInput" type="text" placeholder="যেমন: @yourname বা imgbb স্ক্রিনশট লিংক" class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-[14px] focus:outline-none focus:border-[#3b9d0c] focus:bg-white">
+        </div>
+        <div>
+          <label class="block text-[13px] font-bold text-slate-700 mb-1.5">অতিরিক্ত নোট (ঐচ্ছিক)</label>
+          <input id="taskNoteInput" type="text" placeholder="কাজ সম্পর্কে সংক্ষিপ্ত তথ্য" class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-[14px] focus:outline-none focus:border-[#3b9d0c] focus:bg-white">
+        </div>
+        <button type="button" onclick="submitTaskProof()" class="btn-green w-full py-3.5 rounded-full text-white font-bold text-[15px]">সাবমিট করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: AD TIMER ============ -->
+  <div id="adTimerSheet" class="sheet-backdrop">
+    <div class="sheet-panel text-center">
+      <div class="w-16 h-16 mx-auto rounded-full bg-[#e9f8ee] text-[#289614] flex items-center justify-center mb-3">
+        <i data-lucide="play-circle" class="w-9 h-9"></i>
+      </div>
+      <h2 id="adModalName" class="text-[20px] font-extrabold text-slate-900">অ্যাড চলছে...</h2>
+      <p class="text-[13.5px] text-slate-500 mt-1">পুরস্কার পেতে অনুগ্রহ করে সম্পূর্ণ সময় অপেক্ষা করুন</p>
+      <div class="my-5">
+        <div class="text-[44px] font-extrabold text-[#3b9d0c] leading-none"><span id="adCountdownNum">12</span>s</div>
+        <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden mt-4">
+          <div id="adCountdownBar" class="h-full bg-[#3b9d0c] rounded-full transition-all duration-1000" style="width: 0%"></div>
+        </div>
+      </div>
+      <div id="adModalActions" class="space-y-2">
+        <button id="adClaimBtn" type="button" disabled onclick="claimAdReward()" class="w-full py-3.5 rounded-full font-bold text-[15px] text-white bg-slate-300 cursor-not-allowed transition">
+          অপেক্ষা করুন...
+        </button>
+        <button type="button" onclick="cancelAdWatch()" class="w-full py-2.5 text-[13.5px] font-semibold text-slate-500">বাতিল করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDyfJQlCeLCUf09DSJxwYKoIEMfJ0-AOMY",
+      authDomain: "email-b10d2.firebaseapp.com",
+      databaseURL: "https://email-b10d2-default-rtdb.firebaseio.com",
+      projectId: "email-b10d2",
+      storageBucket: "email-b10d2.firebasestorage.app",
+      messagingSenderId: "244667224878",
+      appId: "1:244667224878:web:76076f744928ab505ce0bf"
+    };
+
+    const DEFAULT_SETTINGS = {
+      appName: "টিয়া পাখি",
+      usdRate: 120,
+      minWithdraw: 300,
+      withdrawChargePercent: 10,
+      referBonus: 20,
+      minReferForWithdraw: 10,
+      dailyAdTarget: 100,
+      adWatchSeconds: 12,
+      withdrawAmounts: [300, 500, 800, 1000, 2000],
+      paymentMethods: ["bKash", "Nagad", "Binance"],
+      noticeTitle: "এমন প্রফেশনাল টেলিগ্রাম মিনি অ্যাপ ও ওয়েবসাইট বানাতে চান?",
+      noticeBody: "আপনার নিজের ব্র্যান্ডের নামে এইরকম আর্নিং টেলিগ্রাম মিনি অ্যাপ, অ্যাড নেটওয়ার্ক ইন্টিগ্রেশন এবং অ্যাডমিন প্যানেলসহ কম খরচে তৈরি করে নিতে নিচের লিংকে ক্লিক করে ডেভেলপারের সাথে যোগাযোগ করুন।",
+      devUsername: "@MarufHossain1",
+      devLink: "https://t.me/MarufHossain1",
+      devWhatsApp: "01812276755",
+      devEmail: "marufhossain2523@gmail.com",
+      maintenanceMode: false,
+      rules: [
+        { title: "অ্যাড দেখার নিয়ম", desc: "প্রতিটি অ্যাড সম্পূর্ণ দেখতে হবে (অন্তত ১২ সেকেন্ড)। অ্যাড স্কিপ করলে পয়েন্ট যোগ হবে না।" },
+        { title: "ভিপিএন (VPN) নিষিদ্ধ", desc: "আমাদের অ্যাপে কাজ করার জন্য কোনো প্রকার VPN বা Proxy ব্যবহার সম্পূর্ণ নিষিদ্ধ।" },
+        { title: "একাউন্ট পলিসি", desc: "একটি ডিভাইসে শুধুমাত্র একটি একাউন্ট তৈরি করতে পারবেন।" },
+        { title: "রেফারেল নিয়ম", desc: "ফেক রেফার করা কঠোরভাবে নিষিদ্ধ। সঠিক রেফার করলেই রিওয়ার্ড পাবেন।" },
+        { title: "পেমেন্ট রিকোয়েস্ট", desc: "মিনিমাম উইথড্র অ্যামাউন্ট হওয়ার পর বিকাশ, নগদ বা বাইনান্সে রিকোয়েস্ট দিতে পারবেন।" }
+      ]
+    };
+
+    const DEFAULT_ADS = {
+      monetag: { id: "monetag", name: "Monetag Ads", badge: "High CPM", theme: "blue", icon: "play", reward: 0.02, dailyLimit: 10, waitSeconds: 12, zoneId: "10044753", url: "", active: true },
+      gigapub: { id: "gigapub", name: "Gigapub Ads", badge: "Fast Load", theme: "orange", icon: "rocket", reward: 0.01, dailyLimit: 30, waitSeconds: 10, url: "", active: true },
+      adsgram: { id: "adsgram", name: "Adsgram Ads", badge: "Telegram Best", theme: "purple", icon: "send", reward: 0.05, dailyLimit: 30, waitSeconds: 12, url: "", active: true },
+      adsterra: { id: "adsterra", name: "Adsterra Ads", badge: "Direct Link", theme: "pink", icon: "globe", reward: 0.05, dailyLimit: 30, waitSeconds: 12, url: "", active: true }
+    };
+
+    const DEFAULT_TASKS = {
+      task_1: { id: "task_1", title: "Telegram জয়েন করুন", description: "আমাদের অফিসিয়াল টেলিগ্রাম চ্যানেলে জয়েন করুন এবং আপনার টেলিগ্রাম ইউজারনেম বা স্ক্রিনশট লিংক জমা দিন।", reward: 5.00, link: "https://t.me/", type: "telegram", active: true },
+      task_2: { id: "task_2", title: "ইউটিউব চ্যানেল সাবস্ক্রাইব করুন", description: "আমাদের ইউটিউব চ্যানেলটি সাবস্ক্রাইব করে একটি ভিডিওতে লাইক দিন এবং স্ক্রিনশট লিংক জমা দিন।", reward: 5.00, link: "https://youtube.com/", type: "youtube", active: true }
+    };
+
+    const DEFAULT_TARGETS = {
+      t1: { id: "t1", requiredRefers: 2, bonus: 30, order: 1, active: true },
+      t2: { id: "t2", requiredRefers: 5, bonus: 80, order: 2, active: true },
+      t3: { id: "t3", requiredRefers: 10, bonus: 200, order: 3, active: true }
+    };
+
+    const state = {
+      settings: {},
+      ads: {},
+      tasks: {},
+      referTargets: {},
+      notifications: {},
+      withdrawals: [],
+      submissions: {},
+      user: null,
+      selectedMethod: "bKash",
+      selectedAmount: 300,
+      activeTaskId: null,
+      activeAdId: null,
+      adInterval: null,
+      adSecondsLeft: 0,
+      adTotalSeconds: 12
+    };
+
+    let db = null;
+    const todayKey = () => new Date().toISOString().slice(0, 10);
+
+    function toBnNum(val) {
+      const map = { '0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯' };
+      return String(val).replace(/[0-9]/g, d => map[d] || d);
+    }
+
+    function makeAvatarSvg(name) {
+      const initial = (name || "U").trim().charAt(0).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4aad0d"/><stop offset="100%" stop-color="#15532c"/></linearGradient></defs><rect width="96" height="96" rx="48" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="Inter,sans-serif" font-size="40" font-weight="800">${initial}</text></svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function showToast(msg, type = "dark") {
+      const box = document.getElementById("toast");
+      const inner = document.getElementById("toastInner");
+      const colors = {
+        success: "bg-[#228b11]",
+        error: "bg-rose-600",
+        info: "bg-blue-600",
+        dark: "bg-slate-900"
+      };
+      inner.className = `px-4 py-2.5 rounded-full shadow-xl text-[13.5px] font-bold text-white flex items-center gap-2 ${colors[type] || colors.dark}`;
+      inner.textContent = msg;
+      box.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.remove("show"), 2600);
+    }
+
+    function copyText(text, successMsg = "কপি হয়েছে!") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg, "success")).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(msg, "success");
+      } catch (e) {
+        showToast("কপি করা যায়নি", "error");
+      }
+      document.body.removeChild(ta);
+    }
+
+    const loadedMonetagZones = new Set();
+
+    function loadMonetagSdk(zoneId) {
+      const z = String(zoneId || "").replace(/[^0-9]/g, "");
+      if (!z || loadedMonetagZones.has(z)) return;
+      loadedMonetagZones.add(z);
+      const s = document.createElement("script");
+      s.src = "//libtl.com/sdk.js";
+      s.setAttribute("data-zone", z);
+      s.setAttribute("data-sdk", "show_" + z);
+      s.async = true;
+      document.head.appendChild(s);
+    }
+
+    function getStrictTelegramUser() {
+      try {
+        const wa = window.Telegram && window.Telegram.WebApp;
+        if (!wa) return null;
+        wa.ready();
+        wa.expand();
+        const tgUser = wa.initDataUnsafe && wa.initDataUnsafe.user;
+        const initData = wa.initData || "";
+        if (!tgUser || !tgUser.id || !initData) return null;
+        const params = new URLSearchParams(window.location.search);
+        const startParam = (wa.initDataUnsafe && wa.initDataUnsafe.start_param) || "";
+        const refFromUrl = params.get("ref") || params.get("start") || startParam || "";
+        return {
+          id: "tg_" + tgUser.id,
+          telegramId: String(tgUser.id),
+          name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || "Telegram User",
+          username: tgUser.username ? "@" + tgUser.username : "@user" + String(tgUser.id).slice(-4),
+          photoUrl: tgUser.photo_url || "",
+          referredBy: refFromUrl
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function showTelegramGate(devLink) {
+      const gate = document.getElementById("telegramGate");
+      if (gate) gate.classList.remove("hidden");
+      const linkEl = document.getElementById("gateTelegramLink");
+      if (linkEl && devLink) linkEl.href = devLink;
+      const mc = document.getElementById("mainContent");
+      if (mc) mc.classList.add("hidden");
+      const hdr = document.querySelector("header");
+      if (hdr) hdr.classList.add("hidden");
+      const nav = document.querySelector("nav.nav-bar");
+      if (nav) nav.classList.add("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function initFirebase() {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.database();
+        const statusEl = document.getElementById("connStatusText");
+
+        db.ref(".info/connected").on("value", snap => {
+          if (snap.val() === true) {
+            statusEl.textContent = "লাইভ কানেক্টেড";
+            statusEl.className = "text-emerald-600 font-semibold";
+          } else {
+            statusEl.textContent = "অফলাইন / লোকাল মোড";
+            statusEl.className = "text-amber-600 font-semibold";
+          }
+        });
+
+        // Listen Settings
+        db.ref("settings").on("value", snap => {
+          const val = snap.val();
+          if (val) {
+            state.settings = Object.assign({}, DEFAULT_SETTINGS, val);
+            if (!Array.isArray(state.settings.withdrawAmounts) && state.settings.withdrawAmounts) {
+              state.settings.withdrawAmounts = Object.values(state.settings.withdrawAmounts).map(Number);
+            }
+            if (!Array.isArray(state.settings.paymentMethods) && state.settings.paymentMethods) {
+              state.settings.paymentMethods = Object.values(state.settings.paymentMethods);
+            }
+            if (!Array.isArray(state.settings.rules) && state.settings.rules) {
+              state.settings.rules = Object.values(state.settings.rules);
+            }
+            if (!state.settings.paymentMethods.includes(state.selectedMethod)) {
+              state.selectedMethod = state.settings.paymentMethods[0] || "bKash";
+            }
+            if (!state.settings.withdrawAmounts.includes(state.selectedAmount)) {
+              state.selectedAmount = Number(state.settings.withdrawAmounts[0]) || 300;
+            }
+          }
+          renderAll();
+        });
+
+        // Listen Ads
+        db.ref("ads").on("value", snap => {
+          const val = snap.val();
+          state.ads = val || {};
+          renderAds();
+        });
+
+        // Listen Tasks
+        db.ref("tasks").on("value", snap => {
+          const val = snap.val();
+          state.tasks = val || {};
+          renderTasks();
+        });
+
+        // Listen Refer Targets
+        db.ref("referTargets").on("value", snap => {
+          const val = snap.val();
+          state.referTargets = val || {};
+          renderReferTargets();
+        });
+
+        // Listen Notifications
+        db.ref("notifications").on("value", snap => {
+          state.notifications = snap.val() || {};
+          renderNotifications();
+        });
+
+        // Preload Monetag zones whenever ads update
+        db.ref("ads").on("value", snap => {
+          const allAds = snap.val() || {};
+          Object.values(allAds).forEach(ad => {
+            if (ad && ad.active !== false && ad.zoneId) {
+              loadMonetagSdk(ad.zoneId);
+            }
+          });
+        });
+
+        // Strict Telegram WebApp check
+        const identity = getStrictTelegramUser();
+        if (!identity) {
+          showTelegramGate(state.settings.devLink || "https://t.me/MarufHossain1");
+          return;
+        }
+        state.user = {
+          id: identity.id,
+          name: identity.name,
+          username: identity.username,
+          photoUrl: identity.photoUrl,
+          balance: 0,
+          totalEarned: 0,
+          totalWithdrawn: 0,
+          referCount: 0,
+          todayAdViews: 0,
+          todayAdDate: todayKey(),
+          adCounts: {},
+          claimedTargets: {},
+          completedTasks: {},
+          banned: false,
+          joinedAt: Date.now()
+        };
+
+        const userRef = db.ref("users/" + identity.id);
+        userRef.on("value", snap => {
+          const val = snap.val();
+          if (val) {
+            state.user = Object.assign({}, state.user, val);
+            if (identity.photoUrl && val.photoUrl !== identity.photoUrl) {
+              userRef.update({ photoUrl: identity.photoUrl, name: identity.name, username: identity.username, lastActive: Date.now() }).catch(() => {});
+            }
+            // Reset daily ad counts if new day
+            if (state.user.todayAdDate !== todayKey()) {
+              state.user.todayAdDate = todayKey();
+              state.user.todayAdViews = 0;
+              state.user.adCounts = {};
+              userRef.update({ todayAdDate: todayKey(), todayAdViews: 0, adCounts: {} }).catch(() => {});
+            }
+          } else {
+            // Create new user record
+            const newUser = Object.assign({}, state.user, { referredBy: identity.referredBy || "" });
+            userRef.set(newUser).catch(() => {});
+            // Credit referrer if valid
+            if (identity.referredBy && identity.referredBy !== identity.id) {
+              const refUserRef = db.ref("users/" + identity.referredBy);
+              refUserRef.once("value").then(rs => {
+                if (rs.exists()) {
+                  const ru = rs.val();
+                  const bonus = Number(state.settings.referBonus) || 20;
+                  refUserRef.update({
+                    referCount: (Number(ru.referCount) || 0) + 1,
+                    balance: Number(((Number(ru.balance) || 0) + bonus).toFixed(2)),
+                    totalEarned: Number(((Number(ru.totalEarned) || 0) + bonus).toFixed(2))
+                  }).catch(() => {});
+                }
+              }).catch(() => {});
+            }
+          }
+          renderAll();
+        });
+
+        // Listen user's withdrawals
+        db.ref("withdrawals").orderByChild("userId").equalTo(identity.id).on("value", snap => {
+          const list = [];
+          snap.forEach(ch => {
+            list.push(Object.assign({ id: ch.key }, ch.val()));
+          });
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          state.withdrawals = list;
+          renderWithdrawHistory();
+        });
+
+        // Listen user's task submissions
+        db.ref("taskSubmissions").orderByChild("userId").equalTo(identity.id).on("value", snap => {
+          const map = {};
+          snap.forEach(ch => {
+            const v = ch.val();
+            if (v && v.taskId) map[v.taskId] = v.status || "pending";
+          });
+          state.submissions = map;
+          renderTasks();
+        });
+
+      } catch (err) {
+        console.error(err);
+        showToast("ফায়ারবেস কানেকশন এরর!", "error");
+        renderAll();
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+      const target = document.getElementById("tab-" + tab);
+      if (target) target.classList.add("active");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle("text-[#3b9d0c]", isActive);
+        btn.classList.toggle("text-slate-500", !isActive);
+        const lbl = btn.querySelector("span");
+        if (lbl) {
+          lbl.classList.toggle("font-bold", isActive);
+          lbl.classList.toggle("font-semibold", !isActive);
+        }
+      });
+
+      const fabLabel = document.getElementById("fabLabel");
+      if (fabLabel) {
+        fabLabel.classList.toggle("text-[#3b9d0c]", tab === "tasks");
+        fabLabel.classList.toggle("text-slate-500", tab !== "tasks");
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openSheet(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("open");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeSheet(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    }
+
+    function getReferLink() {
+      const base = window.location.href.split("?")[0].split("#")[0];
+      return `${base}?ref=${state.user ? state.user.id : "guest"}`;
+    }
+
+    function openReferSheet() {
+      document.getElementById("referSheetBonus").textContent = "৳" + (state.settings.referBonus || 20);
+      document.getElementById("referSheetLink").value = getReferLink();
+      openSheet("referSheet");
+    }
+
+    function shareReferLink() {
+      const url = getReferLink();
+      const text = `${state.settings.appName} মিনি অ্যাপে কাজ করে প্রতিদিন আয় করুন!`;
+      if (navigator.share) {
+        navigator.share({ title: state.settings.appName, text, url }).catch(() => {});
+      } else {
+        copyText(url, "রেফার লিংক কপি হয়েছে!");
+      }
+    }
+
+    function renderAll() {
+      if (!state.user) return;
+      const s = state.settings;
+      const u = state.user;
+
+      document.title = `${s.appName} — আর্নিং মিনি অ্যাপ`;
+      document.getElementById("footerAppName").textContent = s.appName;
+
+      // Maintenance & Banned toggles
+      const isMaint = !!s.maintenanceMode;
+      const isBan = !!u.banned;
+      document.getElementById("maintenanceView").classList.toggle("hidden", !isMaint);
+      document.getElementById("bannedView").classList.toggle("hidden", isMaint || !isBan);
+      document.getElementById("mainContent").classList.toggle("hidden", isMaint || isBan);
+
+      const bal = Number(u.balance) || 0;
+      const usdRate = Number(s.usdRate) || 120;
+      const usd = (bal / usdRate).toFixed(4);
+      const avatarUrl = u.photoUrl || makeAvatarSvg(u.name || u.username);
+
+      document.getElementById("headerAvatar").src = avatarUrl;
+      document.getElementById("headerUsername").textContent = u.username || "@User";
+      document.getElementById("headerBdt").textContent = `৳ ${bal.toFixed(2)}`;
+      document.getElementById("headerUsd").textContent = `($${usd})`;
+
+      document.getElementById("homeBalance").textContent = `৳ ${bal.toFixed(2)}`;
+      document.getElementById("homeUsd").textContent = `$${usd}`;
+      document.getElementById("homeReferCount").textContent = Number(u.referCount) || 0;
+      document.getElementById("homeTodayAds").textContent = Number(u.todayAdViews) || 0;
+      document.getElementById("homeReferBonusText").textContent = `৳${s.referBonus || 20}`;
+
+      // Notice Modal
+      const waRaw = (s.devWhatsApp || "01812276755").replace(/[^0-9]/g, "");
+      const waNum = waRaw.startsWith("88") ? waRaw : ("88" + waRaw);
+      document.getElementById("noticeTitleEl").textContent = s.noticeTitle || "গুরুত্বপূর্ণ নোটিশ";
+      document.getElementById("noticeBodyEl").textContent = s.noticeBody || "";
+      document.getElementById("noticeDevHandle").textContent = s.devUsername || "@MarufHossain1";
+      document.getElementById("noticeDevWhatsapp").textContent = s.devWhatsApp || "01812276755";
+      document.getElementById("noticeWhatsappLink").href = `https://wa.me/${waNum}`;
+      document.getElementById("noticeDevEmail").textContent = s.devEmail || "marufhossain2523@gmail.com";
+      document.getElementById("noticeDevCta").href = s.devLink || "https://t.me/MarufHossain1";
+
+      // Profile
+      document.getElementById("profileAvatar").src = avatarUrl;
+      document.getElementById("profileName").textContent = u.name || "User";
+      document.getElementById("profileUsername").textContent = u.username || "@User";
+      document.getElementById("profileId").textContent = u.id;
+      document.getElementById("profTotalEarned").textContent = `৳ ${(Number(u.totalEarned) || 0).toFixed(2)}`;
+      document.getElementById("profTotalWithdrawn").textContent = `৳ ${(Number(u.totalWithdrawn) || 0).toFixed(2)}`;
+      document.getElementById("profTotalRefer").textContent = Number(u.referCount) || 0;
+      document.getElementById("profReferBonus").textContent = s.referBonus || 20;
+      document.getElementById("profileReferLink").value = getReferLink();
+
+      renderReferTargets();
+      renderAds();
+      renderTasks();
+      renderWallet();
+      renderRules();
+      renderNotifications();
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderReferTargets() {
+      const container = document.getElementById("referTargetsContainer");
+      const targets = Object.entries(state.referTargets || {})
+        .map(([id, t]) => Object.assign({ id }, t))
+        .filter(t => t.active !== false)
+        .sort((a, b) => (a.order || a.requiredRefers) - (b.order || b.requiredRefers));
+
+      if (!targets.length) {
+        container.innerHTML = `<div class="text-center py-4 text-sm text-slate-400">বর্তমানে কোনো রেফার টার্গেট নেই</div>`;
+        return;
+      }
+
+      const userRefers = Number(state.user && state.user.referCount) || 0;
+      const claimed = (state.user && state.user.claimedTargets) || {};
+
+      container.innerHTML = targets.map((t, idx) => {
+        const req = Number(t.requiredRefers) || 1;
+        const pct = Math.min(100, Math.round((userRefers / req) * 100));
+        const isClaimed = !!claimed[t.id];
+        const canClaim = userRefers >= req && !isClaimed;
+
+        let badgeHtml = `<span class="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-[12px] font-bold">চলমান...</span>`;
+        if (isClaimed) {
+          badgeHtml = `<span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[12px] font-bold">ক্লেইম সম্পন্ন</span>`;
+        } else if (canClaim) {
+          badgeHtml = `<button type="button" onclick="claimReferTarget('${t.id}', ${Number(t.bonus)||0})" class="btn-green px-3.5 py-1 rounded-full text-white text-[12px] font-bold">ক্লেইম করুন</button>`;
+        }
+
+        return `
+          <div class="rounded-2xl border border-slate-100 bg-slate-50/50 p-3.5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 font-extrabold text-[16px] flex items-center justify-center shrink-0">${toBnNum(idx + 1)}</div>
+                <div>
+                  <h4 class="text-[15px] font-extrabold text-slate-900 leading-tight">${req} টি রেফার</h4>
+                  <p class="text-[12.5px] text-slate-500">টার্গেট সম্পন্ন করুন</p>
+                </div>
+              </div>
+              <span class="text-[16px] font-extrabold text-[#389b0c] shrink-0">+৳ ${Number(t.bonus) || 0}</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-200/80 overflow-hidden mb-2">
+              <div class="h-full bg-[#3b9d0c] rounded-full transition-all" style="width:${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[12.5px] font-bold text-slate-600">অগ্রগতি: ${Math.min(userRefers, req)}/${req} সম্পন্ন</span>
+              ${badgeHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function claimReferTarget(targetId, bonus) {
+      if (!state.user || !db) return;
+      const newBal = Number(((Number(state.user.balance) || 0) + bonus).toFixed(2));
+      const newEarned = Number(((Number(state.user.totalEarned) || 0) + bonus).toFixed(2));
+      const updates = {
+        balance: newBal,
+        totalEarned: newEarned,
+        [`claimedTargets/${targetId}`]: true
+      };
+      db.ref("users/" + state.user.id).update(updates)
+        .then(() => showToast(`অভিনন্দন! +৳${bonus} বোনাস যুক্ত হয়েছে!`, "success"))
+        .catch(() => showToast("ক্লেইম করতে সমস্যা হয়েছে", "error"));
+    }
+
+    function renderAds() {
+      const totalToday = Number(state.user && state.user.todayAdViews) || 0;
+      document.getElementById("adsCompletedTotal").textContent = totalToday;
+      document.getElementById("adsDailyTargetText").textContent = Number(state.settings.dailyAdTarget) || 100;
+
+      const grid = document.getElementById("adNetworksGrid");
+      const list = Object.entries(state.ads || {})
+        .map(([id, a]) => Object.assign({ id }, a))
+        .filter(a => a.active !== false);
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-2 soft-card p-6 text-center text-sm text-slate-400">কোনো অ্যাড নেটওয়ার্ক চালু নেই</div>`;
+        return;
+      }
+
+      const themeMap = {
+        blue: { wrap: "ad-wrap-blue", bg: "ad-bg-blue", badge: "text-blue-700", icon: "text-blue-600" },
+        orange: { wrap: "ad-wrap-orange", bg: "ad-bg-orange", badge: "text-orange-700", icon: "text-orange-600" },
+        purple: { wrap: "ad-wrap-purple", bg: "ad-bg-purple", badge: "text-violet-700", icon: "text-violet-600" },
+        pink: { wrap: "ad-wrap-pink", bg: "ad-bg-pink", badge: "text-rose-700", icon: "text-rose-600" },
+        green: { wrap: "ad-wrap-green", bg: "ad-bg-green", badge: "text-emerald-700", icon: "text-emerald-600" }
+      };
+
+      const counts = (state.user && state.user.adCounts) || {};
+
+      grid.innerHTML = list.map(ad => {
+        const t = themeMap[ad.theme] || themeMap.blue;
+        const done = Number(counts[ad.id]) || 0;
+        const limit = Number(ad.dailyLimit) || 30;
+        const isDone = done >= limit;
+        const iconName = ad.icon || "play";
+
+        return `
+          <div class="ad-border-wrap ${t.wrap}">
+            <div class="ad-card-inner p-3.5 text-center flex flex-col justify-between ${t.bg}">
+              <div class="flex justify-end mb-1">
+                <span class="px-2.5 py-0.5 rounded-full bg-white text-[11px] font-bold shadow-sm ${t.badge}">${ad.badge || "Active"}</span>
+              </div>
+              <div class="w-12 h-12 mx-auto rounded-full bg-white shadow-sm flex items-center justify-center mb-2.5 ${t.icon}">
+                <i data-lucide="${iconName}" class="w-5 h-5"></i>
+              </div>
+              <h3 class="text-[15px] font-extrabold text-slate-900 leading-tight">${ad.name}</h3>
+              <p class="text-[12.5px] font-medium text-slate-600 mt-1">প্রতি ভিউ ৳ ${Number(ad.reward).toFixed(2)}</p>
+              <p class="text-[12px] font-semibold text-slate-500 mt-0.5 mb-3">লিমিট: ${done}/${limit}</p>
+              <button type="button" ${isDone ? "disabled" : ""} onclick="startAdWatch('${ad.id}')" class="w-full py-2.5 rounded-full text-[13.5px] font-bold text-white flex items-center justify-center gap-1.5 transition ${isDone ? 'bg-slate-400 cursor-not-allowed' : 'btn-green'}">
+                <i data-lucide="${isDone ? 'lock' : 'play-circle'}" class="w-4 h-4"></i>
+                <span>${isDone ? "লিমিট শেষ" : "অ্যাড দেখুন"}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function startAdWatch(adId) {
+      const ad = state.ads[adId];
+      if (!ad) return;
+      const done = Number((state.user.adCounts && state.user.adCounts[adId]) || 0);
+      if (done >= (Number(ad.dailyLimit) || 30)) {
+        showToast("আজকের এই অ্যাডের লিমিট শেষ!", "error");
+        return;
+      }
+
+      const zoneId = String(ad.zoneId || "").replace(/[^0-9]/g, "");
+      if (zoneId) {
+        loadMonetagSdk(zoneId);
+        const fnName = "show_" + zoneId;
+        if (typeof window[fnName] === "function") {
+          showToast("অ্যাড লোড হচ্ছে...", "info");
+          state.activeAdId = adId;
+          window[fnName]().then(() => {
+            claimAdReward();
+          }).catch(() => {
+            showToast("অ্যাড স্কিপ করা হয়েছে বা লোড হয়নি!", "error");
+            state.activeAdId = null;
+          });
+          return;
+        }
+      }
+
+      if (ad.url && ad.url.startsWith("http")) {
+        window.open(ad.url, "_blank", "noopener");
+      }
+
+      state.activeAdId = adId;
+      const secs = Number(ad.waitSeconds || state.settings.adWatchSeconds || 12);
+      state.adTotalSeconds = secs;
+      state.adSecondsLeft = secs;
+
+      document.getElementById("adModalName").textContent = ad.name;
+      document.getElementById("adCountdownNum").textContent = secs;
+      document.getElementById("adCountdownBar").style.width = "0%";
+      const btn = document.getElementById("adClaimBtn");
+      btn.disabled = true;
+      btn.className = "w-full py-3.5 rounded-full font-bold text-[15px] text-white bg-slate-300 cursor-not-allowed transition";
+      btn.textContent = `অপেক্ষা করুন (${secs}s)...`;
+
+      openSheet("adTimerSheet");
+      clearInterval(state.adInterval);
+      state.adInterval = setInterval(() => {
+        state.adSecondsLeft -= 1;
+        const left = Math.max(0, state.adSecondsLeft);
+        document.getElementById("adCountdownNum").textContent = left;
+        const pct = Math.min(100, Math.round(((secs - left) / secs) * 100));
+        document.getElementById("adCountdownBar").style.width = pct + "%";
+
+        if (left <= 0) {
+          clearInterval(state.adInterval);
+          btn.disabled = false;
+          btn.className = "btn-green w-full py-3.5 rounded-full font-bold text-[15px] text-white cursor-pointer transition";
+          btn.textContent = `রিওয়ার্ড ক্লেইম করুন (+৳${Number(ad.reward).toFixed(2)})`;
+        } else {
+          btn.textContent = `অপেক্ষা করুন (${left}s)...`;
+        }
+      }, 1000);
+    }
+
+    function cancelAdWatch() {
+      clearInterval(state.adInterval);
+      closeSheet("adTimerSheet");
+      state.activeAdId = null;
+    }
+
+    function claimAdReward() {
+      const ad = state.ads[state.activeAdId];
+      if (!ad || !state.user || !db) return;
+
+      const reward = Number(ad.reward) || 0;
+      const prevCount = Number((state.user.adCounts && state.user.adCounts[state.activeAdId]) || 0);
+      const updates = {
+        balance: Number(((Number(state.user.balance) || 0) + reward).toFixed(2)),
+        totalEarned: Number(((Number(state.user.totalEarned) || 0) + reward).toFixed(2)),
+        todayAdViews: (Number(state.user.todayAdViews) || 0) + 1,
+        todayAdDate: todayKey(),
+        [`adCounts/${state.activeAdId}`]: prevCount + 1
+      };
+
+      db.ref("users/" + state.user.id).update(updates).then(() => {
+        showToast(`সফল! +৳${reward.toFixed(2)} ব্যালেন্সে যোগ হয়েছে`, "success");
+        closeSheet("adTimerSheet");
+        state.activeAdId = null;
+      }).catch(() => showToast("আপডেট করতে সমস্যা হয়েছে", "error"));
+    }
+
+    function renderTasks() {
+      const container = document.getElementById("tasksListContainer");
+      const list = Object.entries(state.tasks || {})
+        .map(([id, t]) => Object.assign({ id }, t))
+        .filter(t => t.active !== false);
+
+      if (!list.length) {
+        container.innerHTML = `<div class="soft-card p-6 text-center text-sm text-slate-400">বর্তমানে কোনো নতুন টাস্ক নেই</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const subStatus = state.submissions[t.id];
+        let btnHtml = `<button type="button" onclick="openTaskModal('${t.id}')" class="btn-green px-4 py-2 rounded-full text-white text-[13.5px] font-bold shrink-0">ভিউ / কাজ</button>`;
+        if (subStatus === "pending") {
+          btnHtml = `<span class="px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-700 text-[12.5px] font-bold shrink-0">পেন্ডিং</span>`;
+        } else if (subStatus === "approved") {
+          btnHtml = `<span class="px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-[12.5px] font-bold shrink-0">সম্পন্ন ✓</span>`;
+        }
+
+        return `
+          <div class="soft-card p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-full bg-[#eef8f0] text-[#1f6f3b] font-extrabold text-[19px] flex items-center justify-center shrink-0">$</div>
+              <div class="min-w-0">
+                <h3 class="text-[15px] font-extrabold text-slate-900 truncate">${t.title}</h3>
+                <p class="text-[14px] font-extrabold text-[#389b0c] mt-0.5">+৳ ${Number(t.reward).toFixed(2)}</p>
+              </div>
+            </div>
+            ${btnHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openTaskModal(taskId) {
+      const t = state.tasks[taskId];
+      if (!t) return;
+      state.activeTaskId = taskId;
+      document.getElementById("taskSheetTitle").textContent = t.title;
+      document.getElementById("taskSheetReward").textContent = Number(t.reward).toFixed(2);
+      document.getElementById("taskSheetDesc").textContent = t.description || "কাজটি সঠিকভাবে সম্পন্ন করে নিচের বক্সে প্রমাণ জমা দিন।";
+      const linkEl = document.getElementById("taskSheetLink");
+      if (t.link) {
+        linkEl.href = t.link;
+        linkEl.classList.remove("hidden");
+      } else {
+        linkEl.classList.add("hidden");
+      }
+      document.getElementById("taskProofInput").value = "";
+      document.getElementById("taskNoteInput").value = "";
+      openSheet("taskSheet");
+    }
+
+    function submitTaskProof() {
+      const t = state.tasks[state.activeTaskId];
+      if (!t || !state.user || !db) return;
+      const proof = document.getElementById("taskProofInput").value.trim();
+      const note = document.getElementById("taskNoteInput").value.trim();
+      if (!proof) {
+        showToast("অনুগ্রহ করে প্রমাণ বা স্ক্রিনশট লিংক দিন!", "error");
+        return;
+      }
+
+      const payload = {
+        userId: state.user.id,
+        username: state.user.username || state.user.name,
+        taskId: state.activeTaskId,
+        taskTitle: t.title,
+        reward: Number(t.reward) || 0,
+        proof,
+        note,
+        status: "pending",
+        createdAt: Date.now()
+      };
+
+      db.ref("taskSubmissions").push(payload).then(() => {
+        showToast("প্রমাণ জমা হয়েছে! এডমিন রিভিউ করবে।", "success");
+        closeSheet("taskSheet");
+      }).catch(() => showToast("সাবমিট করতে সমস্যা হয়েছে", "error"));
+    }
+
+    function renderWallet() {
+      const s = state.settings;
+      const u = state.user;
+      const minW = Number(s.minWithdraw) || 300;
+      const refBonus = Number(s.referBonus) || 20;
+      const minRef = Number(s.minReferForWithdraw) || 10;
+      const userRef = Number(u && u.referCount) || 0;
+      const chargePct = Number(s.withdrawChargePercent) || 0;
+
+      document.getElementById("walletMinWithdraw").textContent = `৳ ${minW}`;
+      document.getElementById("walletReferBonus").textContent = `৳ ${refBonus.toFixed(2)}`;
+      document.getElementById("walletMinReferLabel").textContent = minRef;
+      document.getElementById("walletMinReferTarget").textContent = minRef;
+      document.getElementById("walletUserRefer").textContent = userRef;
+      const refPct = minRef > 0 ? Math.min(100, Math.round((userRef / minRef) * 100)) : 100;
+      document.getElementById("walletReferProgress").style.width = refPct + "%";
+      document.getElementById("walletReferRemainText").textContent = userRef >= minRef
+        ? "আপনার রেফার শর্ত পূরণ হয়েছে!"
+        : `আর ${minRef - userRef}টি রেফার প্রয়োজন`;
+
+      // Methods
+      const methods = s.paymentMethods || ["bKash", "Nagad", "Binance"];
+      document.getElementById("paymentMethodsRow").innerHTML = methods.map(m => {
+        const active = state.selectedMethod === m;
+        return `<button type="button" onclick="selectWithdrawMethod('${m}')" class="py-3 rounded-2xl text-[14px] font-bold transition ${active ? 'btn-green text-white' : 'bg-[#f2fbf4] text-[#288f14] border border-[#dff3e3]'}">${m}</button>`;
+      }).join("");
+
+      // Amounts
+      const amounts = s.withdrawAmounts || [300, 500, 800, 1000, 2000];
+      document.getElementById("withdrawAmountsGrid").innerHTML = amounts.map(a => {
+        const val = Number(a);
+        const active = Number(state.selectedAmount) === val;
+        return `<button type="button" onclick="selectWithdrawAmount(${val})" class="py-3 rounded-2xl text-[15px] font-extrabold transition ${active ? 'border-2 border-[#3b9d0c] bg-[#f4fbf5] text-[#288f14]' : 'bg-[#f2fbf4] text-[#288f14] border border-[#e3f4e6]'}">৳${val}</button>`;
+      }).join("");
+
+      // Account placeholder
+      const accLabel = document.getElementById("withdrawAccountLabel");
+      const accInput = document.getElementById("withdrawAccountInput");
+      if (state.selectedMethod.toLowerCase().includes("binance")) {
+        accLabel.textContent = "Binance Pay ID / USDT TRC20";
+        accInput.placeholder = "Pay ID বা ওয়ালেট অ্যাড্রেস দিন";
+      } else {
+        accLabel.textContent = `${state.selectedMethod} নাম্বার (Personal)`;
+        accInput.placeholder = "01XXXXXXXXX";
+      }
+
+      // Charge math
+      const amt = Number(state.selectedAmount) || minW;
+      const charge = Number(((amt * chargePct) / 100).toFixed(2));
+      const net = Number((amt - charge).toFixed(2));
+      document.getElementById("withdrawChargePctLabel").textContent = chargePct;
+      document.getElementById("withdrawChargeAmt").textContent = `- ৳ ${charge.toFixed(2)}`;
+      document.getElementById("withdrawNetAmt").textContent = `৳ ${net.toFixed(2)}`;
+
+      renderWithdrawHistory();
+    }
+
+    function selectWithdrawMethod(m) {
+      state.selectedMethod = m;
+      renderWallet();
+    }
+
+    function selectWithdrawAmount(amt) {
+      state.selectedAmount = Number(amt);
+      renderWallet();
+    }
+
+    function submitWithdrawRequest() {
+      if (!state.user || !db) return;
+      const s = state.settings;
+      const u = state.user;
+      const amt = Number(state.selectedAmount) || 0;
+      const minW = Number(s.minWithdraw) || 300;
+      const minRef = Number(s.minReferForWithdraw) || 0;
+      const account = document.getElementById("withdrawAccountInput").value.trim();
+
+      if (amt < minW) {
+        showToast(`সর্বনিম্ন উইথড্র ৳${minW}`, "error");
+        return;
+      }
+      if ((Number(u.referCount) || 0) < minRef) {
+        showToast(`উইথড্র করতে কমপক্ষে ${minRef}টি রেফার প্রয়োজন!`, "error");
+        return;
+      }
+      if ((Number(u.balance) || 0) < amt) {
+        showToast("আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই!", "error");
+        return;
+      }
+      if (!account) {
+        showToast("পেমেন্ট অ্যাকাউন্ট নাম্বার দিন!", "error");
+        return;
+      }
+
+      const chargePct = Number(s.withdrawChargePercent) || 0;
+      const charge = Number(((amt * chargePct) / 100).toFixed(2));
+      const netAmount = Number((amt - charge).toFixed(2));
+
+      const reqData = {
+        userId: u.id,
+        username: u.username || u.name,
+        method: state.selectedMethod,
+        amount: amt,
+        charge,
+        netAmount,
+        account,
+        status: "pending",
+        note: "",
+        createdAt: Date.now()
+      };
+
+      const newBal = Number(((Number(u.balance) || 0) - amt).toFixed(2));
+      db.ref("withdrawals").push(reqData).then(() => {
+        return db.ref("users/" + u.id).update({ balance: newBal });
+      }).then(() => {
+        document.getElementById("withdrawAccountInput").value = "";
+        showToast("উইথড্র রিকোয়েস্ট সফলভাবে পাঠানো হয়েছে!", "success");
+      }).catch(() => showToast("রিকোয়েস্ট পাঠাতে সমস্যা হয়েছে", "error"));
+    }
+
+    function renderWithdrawHistory() {
+      const container = document.getElementById("withdrawHistoryContainer");
+      if (!state.withdrawals || !state.withdrawals.length) {
+        container.innerHTML = `<div class="soft-card py-9 text-center text-[15px] font-bold text-slate-400">হিস্টোরি নেই</div>`;
+        return;
+      }
+
+      const statusBadge = {
+        pending: `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[11.5px] font-bold">পেন্ডিং</span>`,
+        approved: `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11.5px] font-bold">সফল</span>`,
+        rejected: `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11.5px] font-bold">বাতিল</span>`
+      };
+
+      container.innerHTML = state.withdrawals.map(w => {
+        const d = w.createdAt ? new Date(w.createdAt).toLocaleDateString("bn-BD") : "";
+        return `
+          <div class="soft-card p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-extrabold text-[15px] text-slate-900">${w.method}</span>
+                ${statusBadge[w.status] || statusBadge.pending}
+              </div>
+              <p class="text-[12.5px] text-slate-500 mt-0.5">${w.account} • ${d}</p>
+              ${w.note ? `<p class="text-[12px] text-emerald-700 mt-0.5">${w.note}</p>` : ""}
+            </div>
+            <div class="text-right shrink-0">
+              <p class="font-extrabold text-[15.5px] text-slate-900">৳ ${Number(w.amount).toFixed(2)}</p>
+              <p class="text-[12px] text-[#288f14] font-semibold">পাবেন ৳${Number(w.netAmount).toFixed(0)}</p>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderRules() {
+      const rules = Array.isArray(state.settings.rules) ? state.settings.rules : Object.values(state.settings.rules || {});
+      if (!rules.length) {
+        document.getElementById("rulesListContainer").innerHTML = `<div class="py-6 text-center text-sm text-slate-400">Firebase এ এখনো কোনো নিয়ম যুক্ত করা হয়নি</div>`;
+        return;
+      }
+      document.getElementById("rulesListContainer").innerHTML = rules.map((r, i) => `
+        <div class="flex items-start gap-3.5 py-3.5">
+          <div class="w-8 h-8 rounded-lg bg-[#43aa0d] text-white font-extrabold text-[14px] flex items-center justify-center shrink-0 mt-0.5">${i + 1}</div>
+          <div>
+            <h3 class="text-[15.5px] font-extrabold text-slate-900">${r.title}</h3>
+            <p class="text-[13.5px] text-slate-500 leading-relaxed mt-0.5">${r.desc}</p>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderNotifications() {
+      const container = document.getElementById("notifListContainer");
+      const list = Object.entries(state.notifications || {})
+        .map(([id, n]) => Object.assign({ id }, n))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      document.getElementById("notifDot").classList.toggle("hidden", list.length === 0);
+
+      if (!list.length) {
+        container.innerHTML = `<div class="rounded-2xl bg-slate-50 p-5 text-center text-[13.5px] text-slate-400">কোনো নতুন নোটিফিকেশন নেই</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(n => `
+        <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h4 class="text-[14.5px] font-extrabold text-slate-900">${n.title || "নোটিশ"}</h4>
+            <span class="text-[11px] text-slate-400">${n.createdAt ? new Date(n.createdAt).toLocaleDateString("bn-BD") : ""}</span>
+          </div>
+          <p class="text-[13px] text-slate-600 leading-relaxed">${n.message || ""}</p>
+        </div>
+      `).join("");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) lucide.createIcons();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
